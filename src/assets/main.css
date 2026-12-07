@@ -1,0 +1,4 @@
+/* Главный файл стилей. Здесь подключаем стили из КР №4. */
+@import './style.css';
+@import './responsive.css';
+@import './pr17.css';
