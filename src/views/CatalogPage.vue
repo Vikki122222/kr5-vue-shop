@@ -1,23 +1,41 @@
 <template>
-  <!-- Страница каталога хранит состояние поиска, фильтра и сортировки. -->
+  <!-- Страница каталога хранит поиск, фильтр и сортировку. -->
   <main class="vue-page">
     <section class="vue-catalog">
       <header class="vue-catalog__header">
         <h1>Каталог костюмов</h1>
         <p>Найдено товаров: <strong>{{ visibleProducts.length }}</strong></p>
-        <p>Добавлено товаров: <strong>{{ addedCount }}</strong></p>
+        <p>В корзине: <strong>{{ cartCount }}</strong></p>
       </header>
 
-      <!-- Именованные v-model связывают фильтры с состоянием этой страницы. -->
+      <!-- Именованные v-model связывают фильтры с состоянием страницы. -->
       <CatalogControls
         v-model:search="searchQuery"
         v-model:category="selectedCategory"
         v-model:sort="sortType"
       />
 
-      <!-- Список получает отфильтрованные товары через props. -->
-      <!-- Событие из карточки приходит сюда через ProductList. -->
+      <!-- Показываем результат добавления товара. -->
+      <p v-if="cartMessage" class="vue-message" aria-live="polite">
+        {{ cartMessage }}
+      </p>
+
+      <!-- Состояние загрузки отображается, пока выполняется fetch. -->
+      <p v-if="isLoading" class="vue-state">
+        Загружаем каталог товаров...
+      </p>
+
+      <!-- Если запрос завершился ошибкой, показываем её и кнопку повтора. -->
+      <section v-else-if="errorMessage" class="vue-state vue-state--error">
+        <p>{{ errorMessage }}</p>
+        <button class="vue-button" type="button" @click="loadProducts">
+          Повторить загрузку
+        </button>
+      </section>
+
+      <!-- Каталог отображается после успешной загрузки JSON. -->
       <ProductList
+        v-else
         :products="visibleProducts"
         @add-to-cart="handleAddToCart"
       />
@@ -26,23 +44,45 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import CatalogControls from '../components/CatalogControls.vue'
 import ProductList from '../components/ProductList.vue'
-import { products } from '../data/products'
+import { getProducts } from '../api/productsApi'
+import { useCart } from '../composables/useCart'
 
-// Реактивные значения изменяются при вводе поиска и выборе фильтров.
+// Данные теперь загружаются из public/products.json через fetch.
+const products = ref([])
+const isLoading = ref(false)
+const errorMessage = ref('')
+const cartMessage = ref('')
+
+// Реактивные значения для поиска и элементов управления каталогом.
 const searchQuery = ref('')
 const selectedCategory = ref('all')
 const sortType = ref('default')
-const addedCount = ref(0)
 
-// computed автоматически пересчитывает список при изменении фильтров.
+// Берём количество и функцию добавления из общей корзины.
+const { addToCart, cartCount } = useCart()
+
+// Загружаем список товаров и отдельно обрабатываем ошибку.
+async function loadProducts() {
+  isLoading.value = true
+  errorMessage.value = ''
+
+  try {
+    products.value = await getProducts()
+  } catch (error) {
+    errorMessage.value = error.message || 'Не удалось загрузить каталог.'
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// computed пересчитывает каталог при изменении данных или фильтров.
 const visibleProducts = computed(() => {
-  // Копируем массив, чтобы не менять исходный порядок products.js.
-  let result = [...products]
+  let result = [...products.value]
 
-  // Поиск выполняется по названию товара без учёта регистра.
+  // Ищем по названию товара без учёта регистра.
   const query = searchQuery.value.trim().toLowerCase()
   if (query) {
     result = result.filter((product) =>
@@ -74,20 +114,24 @@ const visibleProducts = computed(() => {
   return result
 })
 
-// Возвращаем цену с учётом скидки из данных товара.
+// Возвращаем цену с учётом скидки.
 function getDiscountedPrice(product) {
-  const discount = product.discountPercent || 0
+  const discount = Number(product.discountPercent) || 0
   return Math.round(product.price * (100 - discount) / 100)
 }
 
-// Обработчик получает товар из события ProductCard → ProductList → CatalogPage.
+// Добавляем выбранный товар в общую корзину.
 function handleAddToCart(product) {
-  // Недоступный товар нельзя добавить в корзину.
-  if (!product.isAvailable) return
+  if (!product.isAvailable) {
+    return
+  }
 
-  // На этом занятии по методичке используется учебный счётчик добавлений.
-  addedCount.value += 1
+  addToCart(product)
+  cartMessage.value = `«${product.title}» добавлен в корзину.`
 }
+
+// Загружаем данные, когда страница каталога открывается.
+onMounted(loadProducts)
 </script>
 
 <style scoped>
@@ -110,5 +154,35 @@ function handleAddToCart(product) {
 .vue-catalog__header h1,
 .vue-catalog__header p {
   margin: 0;
+}
+
+.vue-state,
+.vue-message {
+  margin: 0;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+}
+
+.vue-state--error {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  border-color: #dc2626;
+}
+
+.vue-message {
+  border-color: #16a34a;
+}
+
+.vue-button {
+  padding: 10px 14px;
+  color: #ffffff;
+  font: inherit;
+  background: #2563eb;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
 }
 </style>
