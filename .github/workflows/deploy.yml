@@ -1,0 +1,56 @@
+# Автоматическая публикация сайта AEGIS COSPLAY
+name: Deploy AEGIS COSPLAY
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Разрешения для публикации сайта
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      # Получаем файлы проекта
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Устанавливаем Node.js
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      # Устанавливаем зависимости
+      - name: Install dependencies
+        run: npm ci
+
+      # Собираем Vue-проект
+      - name: Build
+        run: npm run build -- --base=/kr5-vue-shop/
+
+      # Настраиваем GitHub Pages
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      # Загружаем готовый сайт
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      # Публикуем сайт
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
