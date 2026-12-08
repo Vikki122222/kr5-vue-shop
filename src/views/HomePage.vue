@@ -25,15 +25,15 @@
       <picture class="vue-home__visual">
         <source
           media="(max-width: 600px)"
-          srcset="/images/hero-mobile.jpg"
+          :srcset="`${baseUrl}images/hero-mobile.jpg`"
         >
         <source
           media="(max-width: 900px)"
-          srcset="/images/hero-tablet.jpg"
+          :srcset="`${baseUrl}images/hero-tablet.jpg`"
         >
         <img
           class="vue-home__image"
-          src="/images/hero-desktop.jpg"
+          :src="`${baseUrl}images/hero-desktop.jpg`"
           alt="Кот в фиолетовом костюме волшебника"
         >
       </picture>
@@ -84,6 +84,8 @@ const errorMessage = ref('')
 const cartMessage = ref('')
 const popularSection = ref(null)
 const { addToCart } = useCart()
+  // Базовый путь к фотографиям опубликованного сайта.
+const baseUrl = import.meta.env.BASE_URL
 
 // Прокручиваем страницу к популярным товарам без изменения маршрута Vue Router.
 function scrollToPopular() {
