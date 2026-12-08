@@ -1,30 +1,36 @@
-// Этот файл отвечает за получение товаров из JSON-файла.
-// Позже адрес JSON можно будет заменить на адрес настоящего backend API.
+// Адрес JSON-файла с учётом пути сайта на GitHub Pages.
+const PRODUCTS_URL = `${import.meta.env.BASE_URL}products.json`
 
-const PRODUCTS_URL = '/products.json'
-
-// Загружаем весь список товаров.
+// Загружаем список товаров.
 export async function getProducts() {
   const response = await fetch(PRODUCTS_URL)
 
-  // Если сервер вернул ошибку, сообщаем об этом вызывающему компоненту.
+  // Проверяем успешность загрузки.
   if (!response.ok) {
-    throw new Error(`Не удалось загрузить товары. Код ответа: ${response.status}`)
+    throw new Error('Не удалось загрузить товары.')
   }
 
   const products = await response.json()
 
-  // Проверяем, что в JSON действительно находится массив.
+  // Проверяем формат полученных данных.
   if (!Array.isArray(products)) {
-    throw new Error('Файл products.json должен содержать массив товаров.')
+    throw new Error('Некорректный формат данных.')
   }
 
-  return products
+  // Исправляем пути к фотографиям товаров.
+  return products.map((product) => ({
+    ...product,
+    image: product.image?.startsWith('/images/')
+      ? `${import.meta.env.BASE_URL}${product.image.slice(1)}`
+      : product.image
+  }))
 }
 
-// Получаем один товар по его id.
+// Находим товар по его идентификатору.
 export async function getProductById(productId) {
   const products = await getProducts()
 
-  return products.find((product) => String(product.id) === String(productId)) || null
+  return products.find(
+    (product) => String(product.id) === String(productId)
+  ) || null
 }
