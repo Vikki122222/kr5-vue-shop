@@ -1,5 +1,5 @@
 // Импортируем функции Vue Router для создания маршрутов и истории браузера.
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
 
 // Импортируем компоненты страниц, которые будут открываться по URL.
 import HomePage from '../views/HomePage.vue'
@@ -47,7 +47,10 @@ const routes = [
 
 // createWebHistory включает обычные URL без символа #.
 const router = createRouter({
-  history: createWebHistory(),
+// На GitHub Pages используем маршруты с символом #.
+history: import.meta.env.PROD
+  ? createWebHashHistory(import.meta.env.BASE_URL)
+  : createWebHistory(import.meta.env.BASE_URL),
   routes
 })
 
