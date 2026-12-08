@@ -1,73 +1,163 @@
 <template>
-  <!-- Главная страница магазина. -->
+  <!-- Главная страница продолжает визуальную тему AEGIS COSPLAY из КР №4. -->
   <main class="vue-page">
     <section class="vue-home">
-      <p class="vue-home__eyebrow">AEGIS COSPLAY</p>
-      <h1>Каталог косплей-костюмов</h1>
-      <p>
-        Выберите образ для фестиваля, фотосессии или тематического мероприятия.
-        В каталоге представлены костюмы в стиле мифологии, фэнтези и магии.
-      </p>
+      <div class="vue-home__content">
+        <p class="vue-home__eyebrow">AEGIS COSPLAY</p>
+        <h1>Создай образ своего героя</h1>
+        <p class="vue-home__text">
+          Косплей-костюмы и аксессуары для фестивалей,
+          фотосессий и ярких перевоплощений.
+        </p>
 
-      <!-- Переходы выполняются через Vue Router без перезагрузки. -->
-      <div class="vue-home__actions">
-        <RouterLink class="vue-link-button" to="/catalog">
-          Перейти в каталог
-        </RouterLink>
-        <RouterLink class="vue-link-button vue-link-button--secondary" to="/order">
-          Оставить заявку
-        </RouterLink>
+        <!-- RouterLink меняет маршрут без полной перезагрузки приложения. -->
+        <div class="vue-home__actions">
+          <a class="vue-button" href="#popular" @click.prevent="scrollToPopular">
+            Смотреть костюмы
+          </a>
+          <RouterLink class="vue-button vue-button--secondary" to="/order">
+            Оставить заявку
+          </RouterLink>
+        </div>
       </div>
+
+      <!-- Используем изображение из предыдущей версии магазина. -->
+      <picture class="vue-home__visual">
+        <source
+          media="(max-width: 600px)"
+          srcset="/images/hero-mobile.jpg"
+        >
+        <source
+          media="(max-width: 900px)"
+          srcset="/images/hero-tablet.jpg"
+        >
+        <img
+          class="vue-home__image"
+          src="/images/hero-desktop.jpg"
+          alt="Кот в фиолетовом костюме волшебника"
+        >
+      </picture>
     </section>
+
+    <!-- Преимущества магазина перенесены с главной страницы КР №4. -->
+    <section class="home-section">
+      <h2>Почему выбирают AEGIS COSPLAY</h2>
+      <ul class="home-advantages">
+        <li>Детализированные косплей-костюмы</li>
+        <li>Разные размеры и варианты образов</li>
+        <li>Аксессуары для завершения образа</li>
+        <li>Костюмы для фестивалей и фотосессий</li>
+      </ul>
+    </section>
+
+    <!-- Используем готовый ProductList, чтобы не повторять разметку карточек. -->
+    <section id="popular" ref="popularSection" class="home-section home-popular">
+      <h2>Популярные костюмы</h2>
+      <p v-if="cartMessage" class="home-feedback" aria-live="polite">{{ cartMessage }}</p>
+      <p v-if="isLoading" role="status">Загружаем товары...</p>
+      <div v-else-if="errorMessage" class="home-feedback" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="vue-button" type="button" @click="loadProducts">Повторить загрузку</button>
+      </div>
+      <ProductList v-else :products="popularProducts" @add-to-cart="handleAddToCart" />
+    </section>
+
+    <!-- Дополнительный блок из прежнего магазина ведёт в полный каталог. -->
+    <aside class="home-section home-about">
+      <h2>Найди свой идеальный образ</h2>
+      <p>В каталоге AEGIS COSPLAY представлены костюмы в разных стилях: фэнтези, мифология, магия и оригинальные авторские образы.</p>
+      <RouterLink class="vue-button" to="/catalog">Перейти в каталог</RouterLink>
+    </aside>
   </main>
 </template>
 
-<style scoped>
-.vue-page {
-  width: min(100% - 32px, 1100px);
-  margin: 0 auto;
-  padding: 32px 0;
+<script setup>
+import { onMounted, ref } from 'vue'
+import ProductList from '../components/ProductList.vue'
+import { getProducts } from '../api/productsApi'
+import { useCart } from '../composables/useCart'
+
+// ref хранит товары, состояние загрузки и сообщение для пользователя.
+const popularProducts = ref([])
+const isLoading = ref(true)
+const errorMessage = ref('')
+const cartMessage = ref('')
+const popularSection = ref(null)
+const { addToCart } = useCart()
+
+// Прокручиваем страницу к популярным товарам без изменения маршрута Vue Router.
+function scrollToPopular() {
+  popularSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-.vue-home {
+// Получаем товары из того же JSON, что и каталог.
+async function loadProducts() {
+  isLoading.value = true
+  errorMessage.value = ''
+  try {
+    const products = await getProducts()
+    // Первые три товара — Афина, Лунная волшебница и Тёмная охотница.
+    popularProducts.value = products.filter((product) => [1, 2, 3].includes(Number(product.id)))
+  } catch (error) {
+    errorMessage.value = error.message || 'Не удалось загрузить товары.'
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// ProductList передаёт событие добавления товара в общую корзину.
+function handleAddToCart(product) {
+  if (!product.isAvailable) return
+  addToCart(product)
+  cartMessage.value = `«${product.title}» добавлен в корзину.`
+}
+
+// Загружаем популярные товары при открытии главной страницы.
+onMounted(loadProducts)
+</script>
+
+<style scoped>
+/* Отступы между разделами главной страницы. */
+.home-section {
   display: grid;
   gap: 18px;
-  padding: clamp(22px, 5vw, 44px);
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 14px;
+  margin-top: 32px;
+  min-width: 0;
 }
-
-.vue-home h1,
-.vue-home p {
+.home-section h2 {
   margin: 0;
+  color: var(--aegis-accent, #d2b7ed);
+  font-size: clamp(24px, 3vw, 32px);
 }
-
-.vue-home__eyebrow {
-  color: #6b7280;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+/* Сетка преимуществ меняет число колонок на узких экранах. */
+.home-advantages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-
-.vue-home__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.home-advantages li, .home-about, .home-feedback {
+  padding: 20px;
+  color: var(--aegis-text, #f7f2fa);
+  background: var(--aegis-surface, #30283b);
+  border: 1px solid var(--aegis-border, #65566e);
+  border-radius: 16px;
 }
-
-.vue-link-button {
-  display: inline-flex;
-  width: fit-content;
-  padding: 11px 15px;
-  color: #ffffff;
-  background: #2563eb;
-  border-radius: 8px;
-  text-decoration: none;
+.home-about p, .home-feedback p {
+  margin: 0 0 8px;
 }
-
-.vue-link-button--secondary {
-  color: #1f2937;
-  background: #e5e7eb;
+.home-about .vue-button {
+  justify-self: start;
+}
+.home-popular {
+  scroll-margin-top: 160px;
+}
+@media (max-width: 900px) {
+  .home-advantages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .home-advantages { grid-template-columns: 1fr; }
 }
 </style>

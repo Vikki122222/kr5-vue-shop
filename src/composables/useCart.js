@@ -1,12 +1,12 @@
 // Общая корзина для всех страниц приложения.
 // Состояние хранится в одном модуле, поэтому каталог, шапка и корзина
-// видят одни и те же данные.
+// используют один и тот же реактивный массив.
 
 import { computed, ref } from 'vue'
 
 const STORAGE_KEY = 'aegis-cosplay-cart'
 
-// Загружаем корзину из localStorage при первом подключении модуля.
+// Читаем сохранённые товары при первом подключении корзины.
 function loadSavedCart() {
   try {
     const savedCart = localStorage.getItem(STORAGE_KEY)
@@ -17,22 +17,33 @@ function loadSavedCart() {
 
     const parsedCart = JSON.parse(savedCart)
 
-    // Проверяем формат сохранённых данных.
+    // Проверяем, что в localStorage находится массив.
     if (!Array.isArray(parsedCart)) {
       return []
     }
 
-    return parsedCart.filter((item) => item && item.id !== undefined)
+    // Исправляем некорректное количество и числовые поля, если данные устарели.
+    return parsedCart
+      .filter((item) => item && item.id !== undefined)
+      .map((item) => ({
+        ...item,
+        price: Number.isFinite(Number(item.price)) ? Number(item.price) : 0,
+        discountPercent: Number.isFinite(Number(item.discountPercent))
+          ? Number(item.discountPercent)
+          : 0,
+        quantity: Math.max(1, Math.floor(Number(item.quantity) || 1))
+      }))
   } catch (error) {
+    // Если данные повреждены или хранилище недоступно, начинаем с пустой корзины.
     console.error('Не удалось прочитать корзину:', error)
     return []
   }
 }
 
-// ref делает массив корзины реактивным.
+// ref делает массив корзины реактивным для всех компонентов.
 const cartItems = ref(loadSavedCart())
 
-// Сохраняем текущее состояние корзины в браузере.
+// Сохраняем текущее состояние корзины в localStorage.
 function saveCart() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cartItems.value))
@@ -41,18 +52,24 @@ function saveCart() {
   }
 }
 
-// Считаем общее количество единиц товаров.
+// computed автоматически считает общее количество единиц товаров.
 const cartCount = computed(() =>
   cartItems.value.reduce((sum, item) => sum + item.quantity, 0)
 )
 
-// Учитываем скидку, если она указана у товара.
+// Рассчитываем стоимость одной единицы товара с учётом скидки.
 function getFinalPrice(product) {
-  const discount = Number(product.discountPercent) || 0
-  return Math.round(Number(product.price) * (100 - discount) / 100)
+  const price = Number(product?.price)
+  const discount = Math.min(100, Math.max(0, Number(product?.discountPercent) || 0))
+
+  if (!Number.isFinite(price)) {
+    return 0
+  }
+
+  return Math.round(price * (100 - discount) / 100)
 }
 
-// Считаем итоговую стоимость всех товаров в корзине.
+// computed пересчитывает общую стоимость при изменении состава или количества корзины.
 const cartTotal = computed(() =>
   cartItems.value.reduce(
     (sum, item) => sum + getFinalPrice(item) * item.quantity,
@@ -60,13 +77,15 @@ const cartTotal = computed(() =>
   )
 )
 
-// Добавляем товар или увеличиваем его количество.
+// Добавляем доступный товар или увеличиваем количество уже добавленного.
 function addToCart(product) {
   if (!product || !product.isAvailable) {
     return
   }
 
-  const existingItem = cartItems.value.find((item) => item.id === product.id)
+  const existingItem = cartItems.value.find(
+    (item) => String(item.id) === String(product.id)
+  )
 
   if (existingItem) {
     existingItem.quantity += 1
@@ -84,9 +103,11 @@ function addToCart(product) {
   saveCart()
 }
 
-// Изменяем количество товара на указанное число.
+// Увеличиваем или уменьшаем количество выбранной позиции.
 function changeQuantity(productId, change) {
-  const item = cartItems.value.find((product) => product.id === productId)
+  const item = cartItems.value.find(
+    (product) => String(product.id) === String(productId)
+  )
 
   if (!item) {
     return
@@ -94,7 +115,7 @@ function changeQuantity(productId, change) {
 
   item.quantity += change
 
-  // Если количество стало нулевым, удаляем товар.
+  // Если количество стало нулевым, удаляем позицию из корзины.
   if (item.quantity <= 0) {
     removeFromCart(productId)
     return
@@ -103,19 +124,21 @@ function changeQuantity(productId, change) {
   saveCart()
 }
 
-// Удаляем одну позицию из корзины.
+// Удаляем одну позицию по её id.
 function removeFromCart(productId) {
-  cartItems.value = cartItems.value.filter((item) => item.id !== productId)
+  cartItems.value = cartItems.value.filter(
+    (item) => String(item.id) !== String(productId)
+  )
   saveCart()
 }
 
-// Полностью очищаем корзину.
+// Полностью очищаем корзину и обновляем localStorage.
 function clearCart() {
   cartItems.value = []
   saveCart()
 }
 
-// Возвращаем состояние и методы, которые нужны компонентам.
+// Возвращаем состояние и методы, которые используют страницы и компоненты.
 export function useCart() {
   return {
     cartItems,

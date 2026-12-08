@@ -1,11 +1,9 @@
 <template>
-  <!-- Компонент списка отвечает только за вывод переданного массива товаров. -->
-  <section class="vue-products" aria-labelledby="vue-products-title">
-    <h2 id="vue-products-title">Каталог костюмов</h2>
-
-    <!-- v-if проверяет, есть ли товары после фильтрации. -->
+  <!-- Компонент отвечает только за вывод переданного массива товаров. -->
+  <section class="vue-products" aria-label="Список косплей-костюмов">
+    <!-- v-if проверяет, остались ли товары после поиска и фильтрации. -->
     <div v-if="products.length > 0" class="vue-products__grid">
-      <!-- Передаём событие добавления товара ещё выше. -->
+      <!-- v-for создаёт отдельную карточку для каждого товара; key помогает Vue обновлять список. -->
       <ProductCard
         v-for="product in products"
         :key="product.id"
@@ -14,7 +12,7 @@
       />
     </div>
 
-    <!-- Если массив пустой, показываем понятное сообщение. -->
+    <!-- Если подходящих товаров нет, выводим пустое состояние. -->
     <p v-else class="vue-products__empty">
       По выбранным условиям товары не найдены.
     </p>
@@ -24,7 +22,7 @@
 <script setup>
 import ProductCard from './ProductCard.vue'
 
-// Массив товаров приходит из CatalogPage через props.
+// Родитель передаёт сюда уже отфильтрованный массив товаров через props.
 defineProps({
   products: {
     type: Array,
@@ -32,7 +30,7 @@ defineProps({
   }
 })
 
-// ProductList повторно отправляет событие add-to-cart родителю.
+// Событие add-to-cart передаётся от ProductCard через ProductList родительской странице.
 defineEmits(['add-to-cart'])
 </script>
 
@@ -42,20 +40,15 @@ defineEmits(['add-to-cart'])
   gap: 16px;
 }
 
-.vue-products h2 {
-  margin: 0;
-}
-
 .vue-products__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 20px;
 }
 
 .vue-products__empty {
   margin: 0;
   padding: 18px;
-  background: #ffffff;
   border: 1px solid #d1d5db;
   border-radius: 10px;
 }

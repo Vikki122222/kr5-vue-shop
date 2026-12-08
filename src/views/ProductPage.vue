@@ -47,6 +47,27 @@
             {{ product.isAvailable ? 'В наличии' : 'Нет в наличии' }}
           </p>
 
+          <!-- Характеристики Афины перенесены из product.html контрольной №4. -->
+          <!-- v-if не показывает эти размеры и характеристики у других товаров. -->
+          <div v-if="Number(product.id) === 1" class="athena-specs">
+            <table class="athena-specs__table">
+              <caption>Характеристики костюма Афины</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Характеристика</th>
+                  <th scope="col">Описание</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Стиль</th><td>Античная мифология</td></tr>
+                <tr><th scope="row">Размеры</th><td>XS–XL</td></tr>
+                <tr><th scope="row">Цвет</th><td>Белый / золотой</td></tr>
+                <tr><th scope="row">Материал</th><td>Текстиль и декоративные элементы</td></tr>
+                <tr><th scope="row">Назначение</th><td>Фестивали и фотосессии</td></tr>
+              </tbody>
+            </table>
+          </div>
+
           <!-- Добавляем товар в корзину, если он доступен. -->
           <button
             class="vue-link-button"
@@ -239,8 +260,10 @@ function handleAddToCart() {
 }
 
 .vue-success {
-  padding: 10px;
-  background: #ecfdf5;
+  padding: 12px;
+  color: #b8f5cf;
+  background: #243d32;
+  border: 1px solid #527d65;
   border-radius: 8px;
 }
 
@@ -248,5 +271,37 @@ function handleAddToCart() {
   .vue-product-details {
     grid-template-columns: 1fr;
   }
+}
+/* Таблица использует цвета тёмной темы и не растягивает страницу на телефоне. */
+.athena-specs {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.athena-specs__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  color: #f7f2fa;
+  font-size: 15px;
+}
+.athena-specs__table caption {
+  padding: 8px 0 12px;
+  color: #d2b7ed;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 700;
+}
+.athena-specs__table th,
+.athena-specs__table td {
+  padding: 10px 12px;
+  border: 1px solid #65566e;
+  background: #30283b;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.athena-specs__table thead th {
+  background: #48394f;
+  color: #f7f2fa;
 }
 </style>
