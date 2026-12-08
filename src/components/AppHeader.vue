@@ -12,11 +12,21 @@
         <RouterLink class="vue-nav__link" to="/">Главная</RouterLink>
         <RouterLink class="vue-nav__link" to="/catalog">Каталог</RouterLink>
         <RouterLink class="vue-nav__link" to="/order">Заявка</RouterLink>
-        <RouterLink class="vue-nav__link" to="/cart">Корзина</RouterLink>
+        <RouterLink class="vue-nav__link" to="/cart">
+          Корзина
+          <span class="vue-cart-count">{{ cartCount }}</span>
+        </RouterLink>
       </nav>
     </div>
   </header>
 </template>
+
+<script setup>
+// Берём количество товаров из общего состояния корзины.
+import { useCart } from '../composables/useCart'
+
+const { cartCount } = useCart()
+</script>
 
 <style scoped>
 /* Собственные классы vue-... не конфликтуют со старыми стилями КР №4. */
@@ -60,6 +70,20 @@
   color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.vue-cart-count {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0 5px;
+  color: #111827;
+  background: #ffffff;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  place-items: center;
 }
 
 @media (max-width: 700px) {
